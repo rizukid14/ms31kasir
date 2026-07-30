@@ -341,4 +341,25 @@ class KasirViewModel(
             "alamat_toko2" to (settingRepository.getSettingValue("alamat_toko2") ?: "")
         )
     }
+
+    val showSeedPrompt: StateFlow<Boolean> = combine(
+        products,
+        settingRepository.allSettings
+    ) { prodList, settings ->
+        val promptShown = settings.firstOrNull { it.key == "seed_prompt_shown" }?.value ?: "false"
+        prodList.isEmpty() && promptShown == "false"
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun seedSampleProducts() {
+        viewModelScope.launch {
+            productRepository.seedSampleProducts()
+            settingRepository.saveSetting("seed_prompt_shown", "true")
+        }
+    }
+
+    fun skipSeeding() {
+        viewModelScope.launch {
+            settingRepository.saveSetting("seed_prompt_shown", "true")
+        }
+    }
 }

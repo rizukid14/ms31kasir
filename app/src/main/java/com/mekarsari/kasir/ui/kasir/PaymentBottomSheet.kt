@@ -477,24 +477,25 @@ fun PaymentBottomSheet(
             title = { Text("Konfirmasi Cetak Struk") },
             text = { Text("Apakah Anda yakin ingin menyelesaikan pembayaran dan mencetak struk transaksi? Pastikan kertas printer thermal tersedia.") },
             confirmButton = {
-                Button(
-                    onClick = {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        showPrintConfirmDialog = false
-                        scope.launch {
-                            val macAddress = viewModel.getPrinterMac()
-                            val logoUri = viewModel.getLogoUri()
-                            val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            showPrintConfirmDialog = false
+                            scope.launch {
+                                val logoUri = viewModel.getLogoUri()
+                                val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
 
-                            val savedPayAmount = payAmount
-                            val savedChange = activeChange
-                            val cartSnapshot = currentCart.toList()
+                                val savedPayAmount = payAmount
+                                val savedChange = activeChange
+                                val cartSnapshot = currentCart.toList()
 
-                            val result = viewModel.checkout(activeTaxPercent, nomorMeja)
-                            if (result.isSuccess) {
-                                val newTxId = result.getOrNull() ?: 0
-
-                                if (macAddress.isNotEmpty()) {
+                                val result = viewModel.checkout(activeTaxPercent, nomorMeja)
+                                if (result.isSuccess) {
+                                    val newTxId = result.getOrNull() ?: 0
                                     val finalTxWithItems = com.mekarsari.kasir.data.local.dao.TransactionWithItems(
                                         transaction = Transaction(
                                             id = newTxId,
@@ -536,20 +537,96 @@ fun PaymentBottomSheet(
                                         showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
                                         namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1"
                                     )
-                                    val logoWidth = settingsMap["logo_width_char"]?.toIntOrNull()?.let { if (it > 0) it else 12 } ?: 12
-                                    printerManager.printReceipt(macAddress, receiptStrFinal, logoBitmap, logoWidth)
+                                    com.mekarsari.kasir.util.ReceiptSharingHelper.shareReceiptImage(
+                                        context = context,
+                                        txId = newTxId,
+                                        receiptText = receiptStrFinal,
+                                        logoBitmap = logoBitmap
+                                    )
+                                    onPaymentSuccess(newTxId)
                                 } else {
-                                    Toast.makeText(context, "Printer belum diatur, struk gagal dicetak", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Checkout gagal: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                                 }
-
-                                onPaymentSuccess(newTxId)
-                            } else {
-                                Toast.makeText(context, "Checkout gagal: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                             }
                         }
+                    ) {
+                        Text("Cetak Online")
                     }
-                ) {
-                    Text("Cetak")
+
+                    Button(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            showPrintConfirmDialog = false
+                            scope.launch {
+                                val macAddress = viewModel.getPrinterMac()
+                                val logoUri = viewModel.getLogoUri()
+                                val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
+
+                                val savedPayAmount = payAmount
+                                val savedChange = activeChange
+                                val cartSnapshot = currentCart.toList()
+
+                                val result = viewModel.checkout(activeTaxPercent, nomorMeja)
+                                if (result.isSuccess) {
+                                    val newTxId = result.getOrNull() ?: 0
+
+                                    if (macAddress.isNotEmpty()) {
+                                        val finalTxWithItems = com.mekarsari.kasir.data.local.dao.TransactionWithItems(
+                                            transaction = Transaction(
+                                                id = newTxId,
+                                                total = activeTotal,
+                                                bayar = savedPayAmount,
+                                                kembalian = savedChange,
+                                                nomorMeja = if (nomorMeja.isBlank()) null else nomorMeja,
+                                                createdAt = System.currentTimeMillis()
+                                            ),
+                                            items = cartSnapshot.map { item ->
+                                                TransactionItem(
+                                                    transactionId = newTxId,
+                                                    productId = item.product.id,
+                                                    namaProdukSnapshot = item.product.nama,
+                                                    hargaSaatItu = item.customHarga,
+                                                    qty = item.quantity,
+                                                    subtotal = item.subtotal,
+                                                    porsiCustom = item.customPortion
+                                                )
+                                            }
+                                        )
+                                        val receiptStrFinal = formatter.format(
+                                            shopName = storeName,
+                                            shopAddress = storeAddress,
+                                            shopAddress2 = storeAddress2,
+                                            transactionWithItems = finalTxWithItems,
+                                            customHeader = rHeader,
+                                            customFooter1 = rFooter1,
+                                            customFooter2 = rFooter2,
+                                            spacingTop = rSpacingTop,
+                                            spacingBottom = rSpacingBottom,
+                                            showLogo = settingsMap["show_logo"]?.toBoolean() ?: true,
+                                            showReceiptCode = settingsMap["show_receipt_code"]?.toBoolean() ?: false,
+                                            showSeqNumber = settingsMap["show_seq_number"]?.toBoolean() ?: false,
+                                            showUnitQty = settingsMap["show_unit_qty"]?.toBoolean() ?: false,
+                                            showNomorMeja = settingsMap["show_nomor_meja"]?.toBoolean() ?: true,
+                                            showReceiptNumber = settingsMap["show_receipt_number"]?.toBoolean() ?: true,
+                                            showTotalQty = settingsMap["show_total_qty"]?.toBoolean() ?: false,
+                                            showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
+                                            namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1"
+                                        )
+                                        val logoWidth = settingsMap["logo_width_char"]?.toIntOrNull()?.let { if (it > 0) it else 12 } ?: 12
+                                        printerManager.printReceipt(macAddress, receiptStrFinal, logoBitmap, logoWidth)
+                                    } else {
+                                        Toast.makeText(context, "Printer belum diatur, struk gagal dicetak", Toast.LENGTH_SHORT).show()
+                                    }
+
+                                    onPaymentSuccess(newTxId)
+                                } else {
+                                    Toast.makeText(context, "Checkout gagal: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Cetak")
+                    }
                 }
             },
             dismissButton = {

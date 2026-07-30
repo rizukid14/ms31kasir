@@ -94,4 +94,11 @@ class ProdukViewModel(
             productRepository.deleteProduct(product)
         }
     }
+
+    fun deleteAllProducts() {
+        viewModelScope.launch {
+            productRepository.deleteAllProducts()
+            settingRepository.saveSetting("custom_product_order", "")
+        }
+    }
 }

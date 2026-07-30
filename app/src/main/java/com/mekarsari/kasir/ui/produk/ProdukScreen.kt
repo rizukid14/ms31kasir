@@ -40,6 +40,7 @@ fun ProdukScreen(
     var selectedCategoryFilter by remember { mutableStateOf("Semua") }
     var sortByAZ by remember { mutableStateOf(false) }
     val collapsedCategories = remember { mutableStateMapOf<String, Boolean>() }
+    var showDeleteAllDialog by remember { mutableStateOf(false) }
 
     val categories = remember(products) {
         listOf("Semua") + products.mapNotNull { it.kategori }.distinct().sorted()
@@ -100,6 +101,29 @@ fun ProdukScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (showDeleteAllDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteAllDialog = false },
+                    title = { Text("Hapus Semua Produk") },
+                    text = { Text("Apakah Anda yakin ingin menghapus semua produk dari database? Tindakan ini akan mengosongkan daftar menu secara permanen.") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                viewModel.deleteAllProducts()
+                                showDeleteAllDialog = false
+                            }
+                        ) {
+                            Text("Hapus Semua", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteAllDialog = false }) {
+                            Text("Batal")
+                        }
+                    }
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -111,6 +135,15 @@ fun ProdukScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (products.isNotEmpty()) {
+                    IconButton(onClick = { showDeleteAllDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Hapus Semua Produk",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             }
 
             TabRow(selectedTabIndex = selectedTab) {

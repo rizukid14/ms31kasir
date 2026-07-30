@@ -19,6 +19,7 @@ data class MonthlyReportState(
     val totalRevenue: Long = 0L,
     val totalTransactions: Int = 0,
     val averageTicket: Long = 0L,
+    val totalTax: Long = 0L,
     val topProducts: List<TopProductReport> = emptyList(),
     val dailySales: Map<Int, Long> = emptyMap(),
     val maxDays: Int = 30
@@ -65,6 +66,9 @@ class LaporanViewModel(
 
         // 3. Average ticket size
         val avgTicket = if (totalTxCount > 0) totalRevenue / totalTxCount else 0L
+
+        // 3b. Total tax
+        val totalTax = filtered.sumOf { tx -> tx.transaction.total - tx.items.sumOf { it.subtotal } }
 
         // Create a map of product name to category
         val productCategoryMap = products.associate { it.nama to (it.kategori ?: "Makanan") }
@@ -114,6 +118,7 @@ class LaporanViewModel(
             totalRevenue = totalRevenue,
             totalTransactions = totalTxCount,
             averageTicket = avgTicket,
+            totalTax = totalTax,
             topProducts = topProducts,
             dailySales = dailySalesMap,
             maxDays = maxDays
@@ -142,6 +147,7 @@ class LaporanViewModel(
         val totalRevenue = filtered.sumOf { it.transaction.total }
         val totalTxCount = filtered.size
         val avgTicket = if (totalTxCount > 0) totalRevenue / totalTxCount else 0L
+        val totalTax = filtered.sumOf { tx -> tx.transaction.total - tx.items.sumOf { it.subtotal } }
 
         val productCategoryMap = products.associate { it.nama to (it.kategori ?: "Makanan") }
         val productQuantities = mutableMapOf<String, Double>()
@@ -179,6 +185,7 @@ class LaporanViewModel(
             totalRevenue = totalRevenue,
             totalTransactions = totalTxCount,
             averageTicket = avgTicket,
+            totalTax = totalTax,
             topProducts = topProducts,
             dailySales = emptyMap(),
             maxDays = 1

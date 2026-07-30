@@ -94,6 +94,35 @@ fun KasirScreen(
     }
 
     val editingTransactionId by viewModel.editingTransactionId.collectAsState()
+    val showSeedPrompt by viewModel.showSeedPrompt.collectAsState()
+
+    if (showSeedPrompt) {
+        AlertDialog(
+            onDismissRequest = { /* Do not allow dismiss by tapping outside */ },
+            title = { Text("Muat Menu Contoh?") },
+            text = { Text("Daftar menu Anda saat ini kosong. Apakah Anda ingin memuat daftar menu contoh RM. Mekar Sari untuk memulai?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        viewModel.seedSampleProducts()
+                    }
+                ) {
+                    Text("Ya, Muat Contoh")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        viewModel.skipSeeding()
+                    }
+                ) {
+                    Text("Tidak, Lewati")
+                }
+            }
+        )
+    }
 
     Box(
         modifier = modifier

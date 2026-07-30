@@ -327,29 +327,51 @@ fun RiwayatDetailScreen(
                     title = { Text("Konfirmasi Cetak Ulang") },
                     text = { Text("Apakah Anda yakin ingin mencetak ulang struk transaksi ini? Pastikan kertas printer thermal tersedia.") },
                     confirmButton = {
-                        Button(
-                            onClick = {
-                                showPrintConfirmDialog = false
-                                scope.launch {
-                                    val macAddress = settingsMap["printer_mac"] ?: ""
-                                    val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
-                                    
-                                    if (macAddress.isEmpty()) {
-                                        Toast.makeText(context, "Atur printer Bluetooth di halaman Settings terlebih dahulu", Toast.LENGTH_LONG).show()
-                                        return@launch
-                                    }
-
-                                    val logoWidth = settingsMap["logo_width_char"]?.toIntOrNull()?.let { if (it > 0) it else 12 } ?: 12
-                                    val printResult = printerManager.printReceipt(macAddress, receiptStr, logoBitmap, logoWidth)
-                                    if (printResult.isSuccess) {
-                                        Toast.makeText(context, "Struk dicetak ulang", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        Toast.makeText(context, "Gagal mencetak: ${printResult.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    showPrintConfirmDialog = false
+                                    scope.launch {
+                                        val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
+                                        com.mekarsari.kasir.util.ReceiptSharingHelper.shareReceiptImage(
+                                            context = context,
+                                            txId = transaction.id,
+                                            receiptText = receiptStr,
+                                            logoBitmap = logoBitmap
+                                        )
                                     }
                                 }
+                            ) {
+                                Text("Cetak Online")
                             }
-                        ) {
-                            Text("Cetak")
+
+                            Button(
+                                onClick = {
+                                    showPrintConfirmDialog = false
+                                    scope.launch {
+                                        val macAddress = settingsMap["printer_mac"] ?: ""
+                                        val logoBitmap = com.mekarsari.kasir.printer.BitmapHelper.loadBitmapFromUri(context, logoUri)
+                                        
+                                        if (macAddress.isEmpty()) {
+                                            Toast.makeText(context, "Atur printer Bluetooth di halaman Settings terlebih dahulu", Toast.LENGTH_LONG).show()
+                                            return@launch
+                                        }
+
+                                        val logoWidth = settingsMap["logo_width_char"]?.toIntOrNull()?.let { if (it > 0) it else 12 } ?: 12
+                                        val printResult = printerManager.printReceipt(macAddress, receiptStr, logoBitmap, logoWidth)
+                                        if (printResult.isSuccess) {
+                                            Toast.makeText(context, "Struk dicetak ulang", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "Gagal mencetak: ${printResult.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text("Cetak")
+                            }
                         }
                     },
                     dismissButton = {
