@@ -130,12 +130,12 @@ object BitmapHelper {
         }
 
         // Calculate height
-        var totalHeight = 40f
+        var totalHeight = 80f
         lines.forEach { line ->
             if (line.isEmpty()) {
                 totalHeight += 12f
             } else if (line.contains("[LOGO]")) {
-                totalHeight += 110f
+                totalHeight += 140f
             } else if (line.contains("<qrcode") && line.contains("</qrcode>")) {
                 totalHeight += 150f
             } else if (line.contains("================================")) {
@@ -152,7 +152,7 @@ object BitmapHelper {
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
         
-        var y = 30f
+        var y = 60f
         
         lines.forEach { line ->
             if (line.isEmpty()) {
@@ -166,12 +166,12 @@ object BitmapHelper {
                     val logoHeight = (logo.height.toFloat() / logo.width.toFloat() * logoWidth).toInt()
                     val destRect = android.graphics.Rect(
                         (width - logoWidth) / 2,
-                        y.toInt(),
+                        y.toInt() - 10,
                         (width + logoWidth) / 2,
-                        (y + logoHeight).toInt()
+                        (y.toInt() - 10 + logoHeight)
                     )
                     canvas.drawBitmap(logo, null, destRect, null)
-                    y += logoHeight + 10f
+                    y += logoHeight + 30f
                 } ?: run {
                     y += 10f
                 }
@@ -204,12 +204,12 @@ object BitmapHelper {
             }
             
             if (line.contains("================================")) {
-                canvas.drawLine(padding, y + 8f, width - padding, y + 8f, linePaint)
+                canvas.drawLine(padding, y - 8f, width - padding, y - 8f, linePaint)
                 y += 20f
                 return@forEach
             }
             if (line.contains("--------------------------------")) {
-                canvas.drawLine(padding, y + 8f, width - padding, y + 8f, dottedPaint)
+                canvas.drawLine(padding, y - 8f, width - padding, y - 8f, dottedPaint)
                 y += 20f
                 return@forEach
             }

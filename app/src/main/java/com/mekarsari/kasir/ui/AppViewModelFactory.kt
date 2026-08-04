@@ -34,7 +34,7 @@ class AppViewModelFactory(
                 LaporanViewModel(transactionRepository, productRepository, settingRepository) as T
             }
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> {
-                SettingsViewModel(settingRepository, database) as T
+                SettingsViewModel(settingRepository, database, productRepository) as T
             }
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

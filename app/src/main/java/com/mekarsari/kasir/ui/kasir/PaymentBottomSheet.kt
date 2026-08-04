@@ -15,6 +15,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -474,7 +478,23 @@ fun PaymentBottomSheet(
     if (showPrintConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showPrintConfirmDialog = false },
-            title = { Text("Konfirmasi Cetak Struk") },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Konfirmasi Cetak Struk")
+                    IconButton(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            showPrintConfirmDialog = false
+                        }
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Batal", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             text = { Text("Apakah Anda yakin ingin menyelesaikan pembayaran dan mencetak struk transaksi? Pastikan kertas printer thermal tersedia.") },
             confirmButton = {
                 Row(
@@ -548,12 +568,13 @@ fun PaymentBottomSheet(
                                     Toast.makeText(context, "Checkout gagal: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                                 }
                             }
-                        }
+                        },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, shape = androidx.compose.foundation.shape.CircleShape)
                     ) {
-                        Text("Cetak Online")
+                        Icon(Icons.Default.Share, contentDescription = "Cetak Online", tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
 
-                    Button(
+                    IconButton(
                         onClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             showPrintConfirmDialog = false
@@ -623,20 +644,11 @@ fun PaymentBottomSheet(
                                     Toast.makeText(context, "Checkout gagal: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                                 }
                             }
-                        }
+                        },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primary, shape = androidx.compose.foundation.shape.CircleShape)
                     ) {
-                        Text("Cetak")
+                        Icon(Icons.Default.Print, contentDescription = "Cetak", tint = MaterialTheme.colorScheme.onPrimary)
                     }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        showPrintConfirmDialog = false
-                    }
-                ) {
-                    Text("Batal")
                 }
             }
         )

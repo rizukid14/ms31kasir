@@ -230,6 +230,7 @@ fun SettingsScreen(
 
     val backupStatus by viewModel.backupStatus.collectAsState()
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    var showSeedConfirm by remember { mutableStateOf(false) }
 
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
@@ -335,6 +336,33 @@ fun SettingsScreen(
             title = { Text("Konfirmasi Restore Data") },
             text = {
                 Text("Apakah Anda yakin ingin me-restore data?\n\nSemua transaksi saat ini akan DITIMPA dan DIHAPUS, lalu digantikan oleh data dari file backup. Aplikasi akan ditutup secara otomatis setelah proses berhasil.")
+            }
+        )
+    }
+
+    if (showSeedConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSeedConfirm = false },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSeedConfirm = false
+                        viewModel.seedSampleProducts()
+                        Toast.makeText(context, "Data bawaan (Mekar Sari) berhasil ditambahkan", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text("Ya, Tambahkan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSeedConfirm = false }) {
+                    Text("Batal")
+                }
+            },
+            title = { Text("Muat Data Bawaan") },
+            text = {
+                Text("Apakah Anda yakin ingin menambahkan data produk bawaan (Menu RM. Mekar Sari) ke dalam database?\n\nData akan ditambahkan dan tidak akan menghapus data yang sudah ada.")
             }
         )
     }
@@ -1103,6 +1131,28 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Restore Data", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+                    Text(
+                        text = "Muat data produk bawaan (Menu RM. Mekar Sari) jika daftar produk Anda kosong.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Button(
+                        onClick = {
+                            showSeedConfirm = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Muat Data Bawaan (Mekar Sari)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -13,6 +13,9 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -324,14 +327,27 @@ fun RiwayatDetailScreen(
             if (showPrintConfirmDialog) {
                 AlertDialog(
                     onDismissRequest = { showPrintConfirmDialog = false },
-                    title = { Text("Konfirmasi Cetak Ulang") },
+                    title = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Konfirmasi Cetak Ulang")
+                            IconButton(
+                                onClick = { showPrintConfirmDialog = false }
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Batal", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    },
                     text = { Text("Apakah Anda yakin ingin mencetak ulang struk transaksi ini? Pastikan kertas printer thermal tersedia.") },
                     confirmButton = {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextButton(
+                            IconButton(
                                 onClick = {
                                     showPrintConfirmDialog = false
                                     scope.launch {
@@ -343,12 +359,13 @@ fun RiwayatDetailScreen(
                                             logoBitmap = logoBitmap
                                         )
                                     }
-                                }
+                                },
+                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, shape = androidx.compose.foundation.shape.CircleShape)
                             ) {
-                                Text("Cetak Online")
+                                Icon(Icons.Default.Share, contentDescription = "Cetak Online", tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
 
-                            Button(
+                            IconButton(
                                 onClick = {
                                     showPrintConfirmDialog = false
                                     scope.launch {
@@ -368,17 +385,11 @@ fun RiwayatDetailScreen(
                                             Toast.makeText(context, "Gagal mencetak: ${printResult.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                                         }
                                     }
-                                }
+                                },
+                                modifier = Modifier.background(MaterialTheme.colorScheme.primary, shape = androidx.compose.foundation.shape.CircleShape)
                             ) {
-                                Text("Cetak")
+                                Icon(Icons.Default.Print, contentDescription = "Cetak", tint = MaterialTheme.colorScheme.onPrimary)
                             }
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = { showPrintConfirmDialog = false }
-                        ) {
-                            Text("Batal")
                         }
                     }
                 )

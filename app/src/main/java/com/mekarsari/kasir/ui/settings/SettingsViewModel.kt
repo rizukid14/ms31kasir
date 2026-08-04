@@ -21,7 +21,8 @@ sealed interface BackupRestoreStatus {
 
 class SettingsViewModel(
     private val settingRepository: SettingRepository,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val productRepository: com.mekarsari.kasir.data.repository.ProductRepository
 ) : ViewModel() {
 
     private val _backupStatus = MutableStateFlow<BackupRestoreStatus>(BackupRestoreStatus.Idle)
@@ -52,6 +53,13 @@ class SettingsViewModel(
             } else {
                 _backupStatus.value = BackupRestoreStatus.Error(result.exceptionOrNull()?.message ?: "Gagal melakukan restore.")
             }
+        }
+    }
+
+    fun seedSampleProducts() {
+        viewModelScope.launch {
+            productRepository.seedSampleProducts()
+            settingRepository.saveSetting("seed_prompt_shown", "true")
         }
     }
 
