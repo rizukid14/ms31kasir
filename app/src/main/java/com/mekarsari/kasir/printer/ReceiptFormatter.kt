@@ -88,7 +88,7 @@ class ReceiptFormatter {
         } else ""
 
         if (hasCustomer && hasMeja) {
-            val customerText = "Nama Tamu: $customerName"
+            val customerText = "Tamu: $customerName"
             if (mejaText.length + customerText.length + 2 <= 32) {
                 sb.append("[L]$mejaText[R]$customerText\n")
             } else {
@@ -96,7 +96,7 @@ class ReceiptFormatter {
                 sb.append("[L]$mejaText\n")
             }
         } else if (hasCustomer) {
-            sb.append("[L][R]Nama Tamu: $customerName\n")
+            sb.append("[L][R]Tamu: $customerName\n")
         } else if (hasMeja) {
             sb.append("[L]$mejaText\n")
         }
