@@ -63,7 +63,7 @@ class SettingsViewModel(
         }
     }
 
-    private val _namaToko = MutableStateFlow("Mekar Sari")
+    private val _namaToko = MutableStateFlow("RM. Mekar Sari")
     val namaToko: StateFlow<String> = _namaToko.asStateFlow()
 
     private val _alamatToko = MutableStateFlow("Jl. Gatot Subroto No. 31, Cilacap")
@@ -78,7 +78,7 @@ class SettingsViewModel(
     private val _selectedTheme = MutableStateFlow("ORANGE")
     val selectedTheme: StateFlow<String> = _selectedTheme.asStateFlow()
 
-    private val _pajakPersen = MutableStateFlow(0.0)
+    private val _pajakPersen = MutableStateFlow(10.0)
     val pajakPersen: StateFlow<Double> = _pajakPersen.asStateFlow()
 
     private val _logoUri = MutableStateFlow("")
@@ -145,7 +145,7 @@ class SettingsViewModel(
             settingRepository.getSettingValue("alamat_toko2")?.let { _alamatToko2.value = it }
             settingRepository.getSettingValue("printer_mac")?.let { _printerMac.value = it }
             settingRepository.getSettingValue("app_theme")?.let { _selectedTheme.value = it }
-            settingRepository.getSettingValue("pajak_persen")?.toDoubleOrNull()?.let { _pajakPersen.value = it }
+            settingRepository.getSettingValue("pajak_persen")?.toDoubleOrNull()?.let { _pajakPersen.value = it } ?: run { _pajakPersen.value = 10.0 }
             settingRepository.getSettingValue("logo_uri")?.let { _logoUri.value = it }
             settingRepository.getSettingValue("receipt_header")?.let { _receiptHeader.value = it }
             settingRepository.getSettingValue("receipt_footer1")?.let { _receiptFooter1.value = it }

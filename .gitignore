@@ -35,3 +35,8 @@ Thumbs.db
 # Local environment/tool files
 .commandcode/
 
+# Signing keys and keystores
+*.jks
+*.keystore
+key/
+

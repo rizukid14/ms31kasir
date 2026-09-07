@@ -243,7 +243,7 @@ fun KasirScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     groupedProducts.forEach { (category, productList) ->
                         val isCollapsed = collapsedCategories[category] ?: false

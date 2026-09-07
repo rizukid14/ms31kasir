@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,17 +54,14 @@ fun PaymentBottomSheet(
     val currentCart by viewModel.cart.collectAsState()
     val initialTaxPercentage by viewModel.taxPercentage.collectAsState()
     val nomorMeja by viewModel.nomorMeja.collectAsState()
+    val namaPelanggan by viewModel.namaPelanggan.collectAsState()
 
-    var applyTax by remember { mutableStateOf(initialTaxPercentage > 0.0) }
-
-    LaunchedEffect(initialTaxPercentage) {
-        applyTax = initialTaxPercentage > 0.0
-    }
+    var applyTax by remember { mutableStateOf(true) }
 
     val isTaxInputError = false
 
     val activeTaxPercent = if (applyTax) {
-        initialTaxPercentage
+        if (initialTaxPercentage > 0.0) initialTaxPercentage else 10.0
     } else {
         0.0
     }
@@ -71,7 +71,10 @@ fun PaymentBottomSheet(
     val activeTotal = activeSubtotal + activeTaxAmount
 
     val payAmount by viewModel.payAmount.collectAsState()
-    val activeChange = if (payAmount >= activeTotal) payAmount - activeTotal else 0L
+    val previousDpAmount by viewModel.previousDpAmount.collectAsState()
+    val isDp = payAmount < activeTotal
+    val kekurangan = if (isDp) activeTotal - payAmount else 0L
+    val activeChange = if (!isDp) payAmount - activeTotal else 0L
 
     LaunchedEffect(activeTotal) {
         viewModel.setPayAmount(activeTotal)
@@ -80,12 +83,12 @@ fun PaymentBottomSheet(
     val settingsMap by viewModel.settingsMap.collectAsState()
 
     val storeLogoUri = settingsMap["logo_uri"] ?: ""
-    val storeName = settingsMap["nama_toko"] ?: "Mekar Sari"
-    val storeAddress = settingsMap["alamat_toko"] ?: ""
-    val storeAddress2 = settingsMap["alamat_toko2"] ?: ""
-    val rHeader = settingsMap["receipt_header"] ?: ""
-    val rFooter1 = settingsMap["receipt_footer1"] ?: ""
-    val rFooter2 = settingsMap["receipt_footer2"] ?: ""
+    val storeName = settingsMap["nama_toko"]?.ifBlank { null } ?: "RM. Mekar Sari"
+    val storeAddress = settingsMap["alamat_toko"]?.ifBlank { null } ?: "Jl. Gatot Subroto No. 31, Cilacap"
+    val storeAddress2 = settingsMap["alamat_toko2"]?.ifBlank { null } ?: "HP  088 200 750 6424\nTelp. 0282 532487"
+    val rHeader = settingsMap["receipt_header"]?.ifBlank { null } ?: "Selamat Datang!"
+    val rFooter1 = settingsMap["receipt_footer1"]?.ifBlank { null } ?: "Terima Kasih!"
+    val rFooter2 = settingsMap["receipt_footer2"]?.ifBlank { null } ?: "RM. Mekar Sari Cilacap"
     val rSpacingTop = settingsMap["receipt_spacing_top"]?.toIntOrNull() ?: 1
     val rSpacingBottom = settingsMap["receipt_spacing_bottom"]?.toIntOrNull() ?: 4
 
@@ -94,12 +97,12 @@ fun PaymentBottomSheet(
 
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("Pesanan", "Pratinjau & Bayar")
-    val canCheckout = payAmount >= activeTotal && currentCart.isNotEmpty() && !isTaxInputError && nomorMeja.isNotEmpty()
+    val canCheckout = payAmount > 0L && currentCart.isNotEmpty() && !isTaxInputError && nomorMeja.isNotEmpty()
 
     var showPrintConfirmDialog by remember { mutableStateOf(false) }
 
     // Generate receipt text reactively so it exactly matches printed receipt
-    val receiptStr = remember(settingsMap, currentCart, activeSubtotal, activeTaxPercent, activeTaxAmount, activeTotal, payAmount, activeChange, nomorMeja) {
+    val receiptStr = remember(settingsMap, currentCart, activeSubtotal, activeTaxPercent, activeTaxAmount, activeTotal, payAmount, activeChange, nomorMeja, namaPelanggan) {
         val dummyTxId = 0
         val dummyTx = Transaction(
             id = dummyTxId,
@@ -107,6 +110,7 @@ fun PaymentBottomSheet(
             bayar = payAmount,
             kembalian = activeChange,
             nomorMeja = if (nomorMeja.isBlank()) null else nomorMeja,
+            namaPelanggan = if (namaPelanggan.isBlank()) null else namaPelanggan,
             createdAt = System.currentTimeMillis()
         )
         val dummyItems = currentCart.map { item ->
@@ -140,7 +144,8 @@ fun PaymentBottomSheet(
             showReceiptNumber = settingsMap["show_receipt_number"]?.toBoolean() ?: true,
             showTotalQty = settingsMap["show_total_qty"]?.toBoolean() ?: false,
             showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
-            namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1"
+            namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1",
+            namaPelanggan = namaPelanggan
         )
     }
 
@@ -211,7 +216,7 @@ fun PaymentBottomSheet(
                 when (selectedTab) {
                     0 -> Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -220,7 +225,7 @@ fun PaymentBottomSheet(
                         ) {
                             Text(
                                 text = "Detail Pesanan",
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Row(
@@ -252,6 +257,49 @@ fun PaymentBottomSheet(
                                     }
                                 }
                             }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Nama Tamu:",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            BasicTextField(
+                                value = namaPelanggan,
+                                onValueChange = { viewModel.setNamaPelanggan(it) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 10.dp),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (namaPelanggan.isEmpty()) {
+                                            Text(
+                                                text = "Nama tamu (opsional)...",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                }
+                            )
                         }
 
                         Card(
@@ -295,8 +343,12 @@ fun PaymentBottomSheet(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Nomor Meja", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    val titleMeja = if (nomorMeja.isNotEmpty()) "Nomor Meja: $nomorMeja" else "Nomor Meja:"
+                                    Text(titleMeja, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     val tables = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "SR", "SRL", "BKS")
+                                    val selectedTables = remember(nomorMeja) {
+                                        nomorMeja.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                                    }
                                     val chunks = tables.chunked(7)
                                     chunks.forEach { chunk ->
                                         Row(
@@ -304,7 +356,7 @@ fun PaymentBottomSheet(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             chunk.forEach { tableNum ->
-                                                val isSelected = nomorMeja == tableNum
+                                                val isSelected = selectedTables.contains(tableNum)
                                                 val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                                 val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                                 val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
@@ -312,11 +364,13 @@ fun PaymentBottomSheet(
                                                 Surface(
                                                     onClick = {
                                                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                        if (isSelected) {
-                                                            viewModel.setNomorMeja("")
+                                                        val newSelected = if (isSelected) {
+                                                            selectedTables - tableNum
                                                         } else {
-                                                            viewModel.setNomorMeja(tableNum)
+                                                            selectedTables + tableNum
                                                         }
+                                                        val ordered = tables.filter { it in newSelected }.joinToString(", ")
+                                                        viewModel.setNomorMeja(ordered)
                                                     },
                                                     modifier = Modifier
                                                         .weight(1f)
@@ -356,9 +410,52 @@ fun PaymentBottomSheet(
                     ) {
                         Text(
                             text = "Pratinjau Struk & Pembayaran",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Nama Tamu:",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            BasicTextField(
+                                value = namaPelanggan,
+                                onValueChange = { viewModel.setNamaPelanggan(it) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 10.dp),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (namaPelanggan.isEmpty()) {
+                                            Text(
+                                                text = "Nama tamu (opsional)...",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                }
+                            )
+                        }
 
                         ReceiptPreview(
                             receiptText = receiptStr,
@@ -375,17 +472,55 @@ fun PaymentBottomSheet(
                                 modifier = Modifier.padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                OutlinedTextField(
-                                    value = if (payAmount == 0L) "" else payAmount.toString(),
-                                    onValueChange = {
-                                        val parsed = it.toLongOrNull() ?: 0L
-                                        viewModel.setPayAmount(parsed)
-                                    },
-                                    label = { Text("Jumlah Tunai Diterima") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
+                                if (previousDpAmount != null) {
+                                    val prevDp = previousDpAmount!!
+                                    val sisaKekurangan = maxOf(0L, activeTotal - prevDp)
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = "Sebelumnya DP: ${CurrencyUtil.formatRupiah(prevDp)} (Kekurangan: ${CurrencyUtil.formatRupiah(sisaKekurangan)})",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    OutlinedTextField(
+                                        value = if (payAmount == 0L) "" else payAmount.toString(),
+                                        onValueChange = {
+                                            val parsed = it.toLongOrNull() ?: 0L
+                                            viewModel.setPayAmount(parsed)
+                                        },
+                                        label = { Text("Jumlah Tunai Diterima") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true
+                                    )
+                                    if (isDp && payAmount > 0L) {
+                                        Text(
+                                            text = "Tunai kurang dari total tagihan. Transaksi akan dicatat sebagai DP.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -414,13 +549,16 @@ fun PaymentBottomSheet(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Kembalian", fontWeight = FontWeight.Bold)
-                                    val successColor = if (payAmount >= activeTotal) Color(0xFF1B5E20) else MaterialTheme.colorScheme.error
+                                    val labelText = if (isDp) "Kekurangan" else "Kembalian"
+                                    val displayAmount = if (isDp) kekurangan else activeChange
+                                    val amountColor = if (isDp) MaterialTheme.colorScheme.error else Color(0xFF1B5E20)
+
+                                    Text(labelText, fontWeight = FontWeight.Bold)
                                     Text(
-                                        text = CurrencyUtil.formatRupiah(activeChange),
+                                        text = CurrencyUtil.formatRupiah(displayAmount),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = successColor
+                                        color = amountColor
                                     )
                                 }
                             }
@@ -448,14 +586,14 @@ fun PaymentBottomSheet(
                         .height(50.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Bayar & Cetak Struk", fontWeight = FontWeight.Bold)
+                    Text(if (isDp) "Cetak Struk DP" else "Bayar & Cetak Struk", fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
                     onClick = {
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         scope.launch {
-                            val result = viewModel.checkout(activeTaxPercent, nomorMeja)
+                            val result = viewModel.checkout(activeTaxPercent, nomorMeja, namaPelanggan)
                             if (result.isSuccess) {
                                 onPaymentSuccess(result.getOrNull() ?: 0)
                             } else {
@@ -469,7 +607,7 @@ fun PaymentBottomSheet(
                         .height(46.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Simpan Transaksi", fontWeight = FontWeight.Bold)
+                    Text(if (isDp) "Simpan Transaksi DP" else "Simpan Transaksi", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -484,7 +622,7 @@ fun PaymentBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Konfirmasi Cetak Struk")
+                    Text(if (isDp) "Konfirmasi Cetak Struk DP" else "Konfirmasi Cetak Struk")
                     IconButton(
                         onClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -495,7 +633,12 @@ fun PaymentBottomSheet(
                     }
                 }
             },
-            text = { Text("Apakah Anda yakin ingin menyelesaikan pembayaran dan mencetak struk transaksi? Pastikan kertas printer thermal tersedia.") },
+            text = {
+                Text(
+                    if (isDp) "Apakah Anda yakin ingin menyimpan transaksi DP ini dan mencetak struknya?"
+                    else "Apakah Anda yakin ingin menyelesaikan pembayaran dan mencetak struk transaksi? Pastikan kertas printer thermal tersedia."
+                )
+            },
             confirmButton = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -511,9 +654,10 @@ fun PaymentBottomSheet(
 
                                 val savedPayAmount = payAmount
                                 val savedChange = activeChange
+                                val savedNamaPelanggan = namaPelanggan
                                 val cartSnapshot = currentCart.toList()
 
-                                val result = viewModel.checkout(activeTaxPercent, nomorMeja)
+                                val result = viewModel.checkout(activeTaxPercent, nomorMeja, savedNamaPelanggan)
                                 if (result.isSuccess) {
                                     val newTxId = result.getOrNull() ?: 0
                                     val finalTxWithItems = com.mekarsari.kasir.data.local.dao.TransactionWithItems(
@@ -523,6 +667,7 @@ fun PaymentBottomSheet(
                                             bayar = savedPayAmount,
                                             kembalian = savedChange,
                                             nomorMeja = if (nomorMeja.isBlank()) null else nomorMeja,
+                                            namaPelanggan = if (savedNamaPelanggan.isBlank()) null else savedNamaPelanggan,
                                             createdAt = System.currentTimeMillis()
                                         ),
                                         items = cartSnapshot.map { item ->
@@ -555,7 +700,8 @@ fun PaymentBottomSheet(
                                         showReceiptNumber = settingsMap["show_receipt_number"]?.toBoolean() ?: true,
                                         showTotalQty = settingsMap["show_total_qty"]?.toBoolean() ?: false,
                                         showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
-                                        namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1"
+                                        namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1",
+                                        namaPelanggan = savedNamaPelanggan
                                     )
                                     com.mekarsari.kasir.util.ReceiptSharingHelper.shareReceiptImage(
                                         context = context,
@@ -585,9 +731,10 @@ fun PaymentBottomSheet(
 
                                 val savedPayAmount = payAmount
                                 val savedChange = activeChange
+                                val savedNamaPelanggan = namaPelanggan
                                 val cartSnapshot = currentCart.toList()
 
-                                val result = viewModel.checkout(activeTaxPercent, nomorMeja)
+                                val result = viewModel.checkout(activeTaxPercent, nomorMeja, savedNamaPelanggan)
                                 if (result.isSuccess) {
                                     val newTxId = result.getOrNull() ?: 0
 
@@ -599,6 +746,7 @@ fun PaymentBottomSheet(
                                                 bayar = savedPayAmount,
                                                 kembalian = savedChange,
                                                 nomorMeja = if (nomorMeja.isBlank()) null else nomorMeja,
+                                                namaPelanggan = if (savedNamaPelanggan.isBlank()) null else savedNamaPelanggan,
                                                 createdAt = System.currentTimeMillis()
                                             ),
                                             items = cartSnapshot.map { item ->
@@ -631,7 +779,8 @@ fun PaymentBottomSheet(
                                             showReceiptNumber = settingsMap["show_receipt_number"]?.toBoolean() ?: true,
                                             showTotalQty = settingsMap["show_total_qty"]?.toBoolean() ?: false,
                                             showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
-                                            namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1"
+                                            namaKasir = settingsMap["nama_kasir"] ?: "Kasir 1",
+                                            namaPelanggan = savedNamaPelanggan
                                         )
                                         val logoWidth = settingsMap["logo_width_char"]?.toIntOrNull()?.let { if (it > 0) it else 12 } ?: 12
                                         printerManager.printReceipt(macAddress, receiptStrFinal, logoBitmap, logoWidth)

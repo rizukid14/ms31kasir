@@ -40,14 +40,29 @@ class KasirViewModel(
         _nomorMeja.value = nomor
     }
 
+    private val _namaPelanggan = MutableStateFlow("")
+    val namaPelanggan: StateFlow<String> = _namaPelanggan.asStateFlow()
+
+    fun setNamaPelanggan(nama: String) {
+        _namaPelanggan.value = nama
+    }
+
     private val _editingTransactionId = MutableStateFlow<Int?>(null)
     val editingTransactionId: StateFlow<Int?> = _editingTransactionId.asStateFlow()
+
+    private val _previousDpAmount = MutableStateFlow<Long?>(null)
+    val previousDpAmount: StateFlow<Long?> = _previousDpAmount.asStateFlow()
 
     private var editingTransactionCreatedAt: Long = 0L
 
     fun startEditingTransaction(txWithItems: com.mekarsari.kasir.data.local.dao.TransactionWithItems) {
         _editingTransactionId.value = txWithItems.transaction.id
         editingTransactionCreatedAt = txWithItems.transaction.createdAt
+        _previousDpAmount.value = if (txWithItems.transaction.bayar < txWithItems.transaction.total) {
+            txWithItems.transaction.bayar
+        } else {
+            null
+        }
         
         // Map Snapshot items to CartItems
         val newCart = txWithItems.items.map { item ->
@@ -78,13 +93,16 @@ class KasirViewModel(
         }
         _cart.value = newCart
         _nomorMeja.value = txWithItems.transaction.nomorMeja ?: ""
+        _namaPelanggan.value = txWithItems.transaction.namaPelanggan ?: ""
         _payAmount.value = txWithItems.transaction.bayar
     }
 
     fun cancelEditing() {
         _editingTransactionId.value = null
+        _previousDpAmount.value = null
         clearCart()
         _nomorMeja.value = ""
+        _namaPelanggan.value = ""
     }
 
     fun deleteEditingTransaction(onSuccess: () -> Unit) {
@@ -140,9 +158,9 @@ class KasirViewModel(
 
     val taxPercentage: StateFlow<Double> = settingRepository.allSettings
         .map { list ->
-            list.firstOrNull { it.key == "pajak_persen" }?.value?.toDoubleOrNull() ?: 0.0
+            list.firstOrNull { it.key == "pajak_persen" }?.value?.toDoubleOrNull() ?: 10.0
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 10.0)
 
     val taxAmount: StateFlow<Long> = combine(subtotal, taxPercentage) { sub, tax ->
         (sub * (tax / 100.0)).toLong()
@@ -235,7 +253,11 @@ class KasirViewModel(
         _payAmount.value = 0L
     }
 
-    suspend fun checkout(customTaxPercentage: Double? = null, customNomorMeja: String? = null): Result<Int> {
+    suspend fun checkout(
+        customTaxPercentage: Double? = null,
+        customNomorMeja: String? = null,
+        customNamaPelanggan: String? = null
+    ): Result<Int> {
         val cartItems = _cart.value
         if (cartItems.isEmpty()) {
             return Result.failure(Exception("Keranjang belanja kosong"))
@@ -247,9 +269,10 @@ class KasirViewModel(
         val payVal = _payAmount.value
         val changeVal = calculateChangeUseCase(totalVal, payVal)
         val mesa = customNomorMeja ?: _nomorMeja.value
+        val pelanggan = (customNamaPelanggan ?: _namaPelanggan.value).trim().takeIf { it.isNotBlank() }
 
-        if (payVal < totalVal) {
-            return Result.failure(Exception("Nominal pembayaran kurang"))
+        if (payVal <= 0L) {
+            return Result.failure(Exception("Nominal pembayaran harus lebih dari 0"))
         }
 
         try {
@@ -278,6 +301,7 @@ class KasirViewModel(
                     metodePembayaran = "cash",
                     nomorMeja = if (mesa.isBlank()) null else mesa,
                     namaKasir = namaKasirSnapshot,
+                    namaPelanggan = pelanggan,
                     createdAt = editingTransactionCreatedAt
                 )
                 transactionRepository.updateTransactionWithItems(transaction, items)
@@ -289,7 +313,8 @@ class KasirViewModel(
                     kembalian = changeVal,
                     metodePembayaran = "cash",
                     nomorMeja = if (mesa.isBlank()) null else mesa,
-                    namaKasir = namaKasirSnapshot
+                    namaKasir = namaKasirSnapshot,
+                    namaPelanggan = pelanggan
                 )
                 transactionRepository.insertTransactionWithItems(transaction, items).toInt()
             }
@@ -298,7 +323,9 @@ class KasirViewModel(
             // But let's clear it here as it represents checkout completion.
             clearCart()
             _nomorMeja.value = ""
+            _namaPelanggan.value = ""
             _editingTransactionId.value = null
+            _previousDpAmount.value = null
 
             return Result.success(transactionId)
         } catch (e: Exception) {
@@ -315,9 +342,9 @@ class KasirViewModel(
     }
 
     suspend fun getStoreDetails(): Triple<String, String, String> {
-        val name = settingRepository.getSettingValue("nama_toko") ?: "Mekar Sari"
-        val address = settingRepository.getSettingValue("alamat_toko") ?: ""
-        val address2 = settingRepository.getSettingValue("alamat_toko2") ?: ""
+        val name = settingRepository.getSettingValue("nama_toko")?.ifBlank { null } ?: "RM. Mekar Sari"
+        val address = settingRepository.getSettingValue("alamat_toko")?.ifBlank { null } ?: "Jl. Gatot Subroto No. 31, Cilacap"
+        val address2 = settingRepository.getSettingValue("alamat_toko2")?.ifBlank { null } ?: "HP  088 200 750 6424\nTelp. 0282 532487"
         return Triple(name, address, address2)
     }
 
@@ -338,7 +365,7 @@ class KasirViewModel(
             "show_total_qty" to (settingRepository.getSettingValue("show_total_qty") ?: "false"),
             "show_signature_section" to (settingRepository.getSettingValue("show_signature_section") ?: "false"),
             "nama_kasir" to (settingRepository.getSettingValue("nama_kasir") ?: "Kasir 1"),
-            "alamat_toko2" to (settingRepository.getSettingValue("alamat_toko2") ?: "")
+            "alamat_toko2" to (settingRepository.getSettingValue("alamat_toko2") ?: "HP  088 200 750 6424\nTelp. 0282 532487")
         )
     }
 

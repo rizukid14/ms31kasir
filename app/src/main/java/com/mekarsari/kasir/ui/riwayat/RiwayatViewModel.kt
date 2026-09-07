@@ -43,9 +43,9 @@ class RiwayatViewModel(
     }
 
     suspend fun getStoreDetails(): Triple<String, String, String> {
-        val name = settingRepository.getSettingValue("nama_toko") ?: "Mekar Sari"
-        val address = settingRepository.getSettingValue("alamat_toko") ?: ""
-        val address2 = settingRepository.getSettingValue("alamat_toko2") ?: ""
+        val name = settingRepository.getSettingValue("nama_toko")?.ifBlank { null } ?: "RM. Mekar Sari"
+        val address = settingRepository.getSettingValue("alamat_toko")?.ifBlank { null } ?: "Jl. Gatot Subroto No. 31, Cilacap"
+        val address2 = settingRepository.getSettingValue("alamat_toko2")?.ifBlank { null } ?: "HP  088 200 750 6424\nTelp. 0282 532487"
         return Triple(name, address, address2)
     }
 
@@ -66,7 +66,7 @@ class RiwayatViewModel(
             "show_total_qty" to (settingRepository.getSettingValue("show_total_qty") ?: "false"),
             "show_signature_section" to (settingRepository.getSettingValue("show_signature_section") ?: "false"),
             "nama_kasir" to (settingRepository.getSettingValue("nama_kasir") ?: "Kasir 1"),
-            "alamat_toko2" to (settingRepository.getSettingValue("alamat_toko2") ?: "")
+            "alamat_toko2" to (settingRepository.getSettingValue("alamat_toko2") ?: "HP  088 200 750 6424\nTelp. 0282 532487")
         )
     }
 

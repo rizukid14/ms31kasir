@@ -8,7 +8,8 @@ Aplikasi kasir (Point of Sale) offline-first berbasis Android native yang diranc
 
 | Versi | Kode | Tanggal | Catatan |
 |-------|------|---------|---------|
-| **1.1** | 2 | 15 Jun 2026 | Bugfix: daftar produk kosong di signed APK (R8 obfuscation) — tambah `@ColumnInfo` pada semua entity Room + `proguard-rules.pro` |
+| **1.6** | 7 | 07 Sep 2026 | Fitur Pembayaran DP & Kekurangan otomatis, Alur Pelunasan Transaksi (Edit Transaksi) dengan Pengingat DP, Multi-Select Nomor Meja, serta Perapian UI Kasir & Riwayat |
+| 1.1 | 2 | 15 Jun 2026 | Bugfix: daftar produk kosong di signed APK (R8 obfuscation) — tambah `@ColumnInfo` pada semua entity Room + `proguard-rules.pro` |
 | 1.0 | 1 | — | Rilis perdana |
 
 ---
@@ -16,12 +17,25 @@ Aplikasi kasir (Point of Sale) offline-first berbasis Android native yang diranc
 ## 🌟 Fitur Utama
 
 - **Offline-First (Room Database)**: Semua data produk, riwayat transaksi, dan pengaturan rumah makan disimpan secara lokal di perangkat Anda. Tidak memerlukan koneksi internet untuk beroperasi.
-- **Katalog Produk & Keranjang Belanja**: Tampilan katalog grid yang responsif dengan sidebar keranjang belanja.
-- **Kustomisasi Harga Transaksi**: Kasir dapat menyesuaikan harga makanan/minuman langsung di keranjang untuk transaksi tertentu tanpa memengaruhi harga master produk.
+- **Katalog Produk & Keranjang Belanja**: Tampilan katalog yang responsif dengan spasi menu ergonomis untuk mempercepat akses dan menghemat jarak scroll.
+- **Kustomisasi Harga & Porsi Transaksi**: Kasir dapat menyesuaikan harga makanan/minuman langsung di keranjang atau memilih porsi kustom (misal: 0.5 porsi) tanpa memengaruhi harga master produk.
+- **Multi-Select Nomor Meja**: Kasir dapat memilih lebih dari satu nomor meja sekaligus untuk rombongan tamu yang duduk di beberapa meja (misal: "1, 2"). Nomor meja otomatis terurut dan dicetak pada struk nota belanja.
+- **Pencatatan DP / Titipan & Kekurangan Otomatis**:
+  - Mendukung kasus tamu titip uang atau bayar uang muka (DP) terlebih dahulu.
+  - Jika kasir memasukkan jumlah tunai diterima lebih kecil dari total tagihan (`bayar < total`), sistem secara otomatis mendeteksi transaksi sebagai DP.
+  - Label struk dan preview otomatis berubah menjadi **"DP"** dan **"Kekurangan"**.
+  - Tombol checkout tetap aktif sehingga struk nota DP dapat langsung dicetak dan disimpan.
+- **Alur Pelunasan Transaksi via Riwayat (Edit Transaksi)**:
+  - Transaksi belum lunas dapat dilunasi kapan saja melalui menu Riwayat $\rightarrow$ *Edit Transaksi*.
+  - Di menu pembayaran kasir, terdapat kartu info pengingat nominal DP sebelumnya beserta sisa kekurangannya agar kasir tidak perlu menghitung manual.
+  - Setelah kasir mengisi pembayaran penuh dan menyimpannya, status transaksi otomatis ter-update menjadi Lunas dan struk tercetak normal.
+- **Tampilan Daftar Riwayat yang Rapi & Informatif**:
+  - Transaksi yang belum lunas memiliki border halus, badge soft **"Belum Lunas"**, serta keterangan sisa kekurangan yang proporsional dan bebas distorsi teks.
 - **Sistem Perpajakan (Pajak Adjustable)**: Nilai persentase pajak dapat disesuaikan di menu Settings dan otomatis dihitung saat checkout serta dicetak di struk.
 - **Pencetakan Struk Bluetooth (ESC/POS)**:
   - Integrasi printer thermal Bluetooth (ukuran kertas 58mm).
   - Pilihan **Bayar saja** (menyimpan transaksi) atau **Cetak Struk** (menyimpan dan langsung mencetak).
+  - Struk otomatis menyesuaikan format: mencetak Total, DP, dan Kekurangan jika belum lunas, atau Total, Bayar, dan Kembali jika lunas.
   - Fitur cetak ulang (*reprint*) struk langsung dari riwayat transaksi.
 - **Logo Struk Kustom & Default**:
   - Pengguna dapat mengunggah gambar logo rumah makan sendiri dari galeri HP di menu Settings.
@@ -86,3 +100,19 @@ Aplikasi kasir (Point of Sale) offline-first berbasis Android native yang diranc
 **Solusi**:
 - Menambahkan anotasi `@ColumnInfo(name = "...")` secara eksplisit ke seluruh field pada semua entity Room (`Product`, `Transaction`, `TransactionItem`, `SettingEntry`).
 - Membuat file `proguard-rules.pro` untuk melindungi kelas-kelas Room, entity, dan DAO dari obfuscation R8.
+
+### v1.6 — Pratinjau Struk & Whitespace (Header, Footer, & Spacing)
+**Gejala**: Pada tab pratinjau struk di kasir maupun riwayat, header "Selamat Datang!", alamat toko, serta footer "Terima Kasih!" sempat tidak muncul dan whitespace atas-bawah terlihat hilang atau terlalu sempit.
+
+**Penyebab**: Nilai default pengaturan struk belum memiliki fallback yang lengkap saat database belum memiliki record untuk key tersebut, dan tinggi spacer baris kosong di preview diset terlalu tipis (4.dp).
+
+**Solusi**:
+- Menetapkan fallback resmi pada UI & ViewModel (`RM. Mekar Sari`, `Jl. Gatot Subroto No. 31, Cilacap`, `Selamat Datang!`, `Terima Kasih!`, `RM. Mekar Sari Cilacap`, spasi atas 1, spasi bawah 4).
+- Menambahkan seeding default settings di `AppDatabase.kt`.
+- Menyesuaikan tinggi baris kosong di `ReceiptPreview.kt` menjadi `8.dp` agar proporsi spasi atas dan spasi bawah kertas thermal akurat dan nyaman dipandang.
+
+### v1.6 — Fitur Nama Tamu (Customer Name) pada Struk & Checkout
+- Penambahan input freetext `Nama Tamu: [...]` pada bottom sheet kasir (tersedia di tab "Pesanan" di bawah judul "Detail Pesanan" maupun di tab "Pratinjau & Bayar").
+- Ukuran font judul "Detail Pesanan" dan "Pratinjau Struk & Pembayaran" diperkecil agar tampilan lebih ringkas dan hemat ruang.
+- Field nama tamu disimpan ke database (`transactions.nama_pelanggan`) melalui Room Database Migration 12 ➔ 13.
+- Baris `Nama Tamu: [nama]` tercetak dan tampil tepat di bawah nama kasir baik pada cetak baru, bagikan via WhatsApp/gambar, maupun cetak ulang (reprint) dari riwayat transaksi.

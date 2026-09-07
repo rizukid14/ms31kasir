@@ -17,7 +17,7 @@ import android.database.sqlite.SQLiteDatabase
 
 @Database(
     entities = [Product::class, Transaction::class, TransactionItem::class, SettingEntry::class],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -39,6 +39,12 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `transactions` ADD COLUMN `nama_pelanggan` TEXT")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -46,7 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "mekarsari_kasir_db"
                 )
-                    .addMigrations(MIGRATION_11_12)
+                    .addMigrations(MIGRATION_11_12, MIGRATION_12_13)
                     .fallbackToDestructiveMigration()
                     .addCallback(AppDatabaseCallback())
                     .build()
@@ -75,10 +81,15 @@ abstract class AppDatabase : RoomDatabase() {
         private fun seedIfEmpty(db: SupportSQLiteDatabase) {
             db.beginTransaction()
             try {
-                // Seed settings (pakai CONFLICT_IGNORE agar tidak timpa setting user)
                 insertSettingIfNotExists(db, "nama_toko", "RM. Mekar Sari")
                 insertSettingIfNotExists(db, "alamat_toko", "Jl. Gatot Subroto No. 31, Cilacap")
                 insertSettingIfNotExists(db, "alamat_toko2", "HP  088 200 750 6424\nTelp. 0282 532487")
+                insertSettingIfNotExists(db, "receipt_header", "Selamat Datang!")
+                insertSettingIfNotExists(db, "receipt_footer1", "Terima Kasih!")
+                insertSettingIfNotExists(db, "receipt_footer2", "RM. Mekar Sari Cilacap")
+                insertSettingIfNotExists(db, "receipt_spacing_top", "1")
+                insertSettingIfNotExists(db, "receipt_spacing_bottom", "4")
+                insertSettingIfNotExists(db, "nama_kasir", "Kasir 1")
                 insertSettingIfNotExists(db, "printer_mac", "")
                 insertSettingIfNotExists(db, "show_logo", "true")
                 insertSettingIfNotExists(db, "image_print_mode", "A")
@@ -91,6 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
                 insertSettingIfNotExists(db, "show_total_qty", "false")
                 insertSettingIfNotExists(db, "show_signature_section", "false")
                 insertSettingIfNotExists(db, "seed_prompt_shown", "false")
+                insertSettingIfNotExists(db, "pajak_persen", "10")
 
                 db.setTransactionSuccessful()
             } finally {

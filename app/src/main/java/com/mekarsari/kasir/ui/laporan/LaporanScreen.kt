@@ -236,9 +236,9 @@ fun LaporanScreen(
                                     scope.launch {
                                         val dateFormat = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
                                         val dateStr = dateFormat.format(java.util.Date())
-                                        val shopName = settingsMap["nama_toko"] ?: "RM. Mekar Sari"
-                                        val shopAddress = settingsMap["alamat_toko"] ?: ""
-                                        val shopAddress2 = settingsMap["alamat_toko2"] ?: ""
+                                        val shopName = settingsMap["nama_toko"]?.ifBlank { null } ?: "RM. Mekar Sari"
+                                        val shopAddress = settingsMap["alamat_toko"]?.ifBlank { null } ?: "Jl. Gatot Subroto No. 31, Cilacap"
+                                        val shopAddress2 = settingsMap["alamat_toko2"]?.ifBlank { null } ?: "HP  088 200 750 6424\nTelp. 0282 532487"
 
                                         val formatter = com.mekarsari.kasir.printer.ReceiptFormatter()
                                         val content = formatter.formatDailyClosing(

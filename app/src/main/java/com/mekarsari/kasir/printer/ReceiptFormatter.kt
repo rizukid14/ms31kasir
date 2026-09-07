@@ -25,7 +25,8 @@ class ReceiptFormatter {
         showReceiptNumber: Boolean = true,
         showTotalQty: Boolean = false,
         showSignatureSection: Boolean = false,
-        namaKasir: String = ""
+        namaKasir: String = "",
+        namaPelanggan: String? = null
     ): String {
         val transaction = transactionWithItems.transaction
         val items = transactionWithItems.items
@@ -77,8 +78,27 @@ class ReceiptFormatter {
         } else {
             sb.append("[L]$timeOnlyString\n")
         }
-        if (showNomorMeja && !transaction.nomorMeja.isNullOrEmpty()) {
-            sb.append("[L]Meja: ${transaction.nomorMeja}\n")
+        val customerName = namaPelanggan?.takeIf { it.isNotBlank() } ?: transaction.namaPelanggan?.takeIf { it.isNotBlank() }
+        val hasCustomer = !customerName.isNullOrBlank()
+        val hasMeja = showNomorMeja && !transaction.nomorMeja.isNullOrEmpty()
+
+        val mejaText = if (hasMeja) {
+            val mesa = transaction.nomorMeja!!.trim()
+            if (mesa.equals("BKS", ignoreCase = true)) "BKS" else "Meja: $mesa"
+        } else ""
+
+        if (hasCustomer && hasMeja) {
+            val customerText = "Nama Tamu: $customerName"
+            if (mejaText.length + customerText.length + 2 <= 32) {
+                sb.append("[L]$mejaText[R]$customerText\n")
+            } else {
+                sb.append("[L][R]$customerText\n")
+                sb.append("[L]$mejaText\n")
+            }
+        } else if (hasCustomer) {
+            sb.append("[L][R]Nama Tamu: $customerName\n")
+        } else if (hasMeja) {
+            sb.append("[L]$mejaText\n")
         }
         sb.append("[C]--------------------------------\n")
 
@@ -149,8 +169,14 @@ class ReceiptFormatter {
             sb.append("[L]Pajak ($taxPercent%)[R]${formatRupiah(taxAmount)}\n")
         }
         sb.append("[L]<b>Total</b>[R]<b>${formatRupiah(transaction.total)}</b>\n")
-        sb.append("[L]Bayar[R]${formatRupiah(transaction.bayar)}\n")
-        sb.append("[L]Kembali[R]${formatRupiah(transaction.kembalian)}\n")
+        if (transaction.bayar < transaction.total) {
+            val kekurangan = transaction.total - transaction.bayar
+            sb.append("[L]DP[R]${formatRupiah(transaction.bayar)}\n")
+            sb.append("[L]Kekurangan[R]${formatRupiah(kekurangan)}\n")
+        } else {
+            sb.append("[L]Bayar[R]${formatRupiah(transaction.bayar)}\n")
+            sb.append("[L]Kembali[R]${formatRupiah(transaction.kembalian)}\n")
+        }
         sb.append("[C]--------------------------------\n")
         if (customFooter1.isNotEmpty()) {
             customFooter1.split("\n").forEach { line ->

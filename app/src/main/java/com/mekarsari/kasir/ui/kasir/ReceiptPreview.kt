@@ -58,8 +58,8 @@ fun ReceiptPreview(
                 // Split receiptText into lines and render them
                 val lines = receiptText.split("\n")
                 lines.forEach { line ->
-                    if (line.isEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    if (line.isBlank() || line == "[C]" || line == "[L]") {
+                        Spacer(modifier = Modifier.height(8.dp))
                     } else if (line.contains("[LOGO]")) {
                         if (showLogo) {
                             previewLogoBitmap?.let { bitmap ->

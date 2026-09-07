@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,12 +54,12 @@ fun RiwayatDetailScreen(
     var showPrintConfirmDialog by remember { mutableStateOf(false) }
 
     val logoUri = settingsMap["logo_uri"] ?: ""
-    val shopName = settingsMap["nama_toko"] ?: "Mekar Sari"
-    val shopAddress = settingsMap["alamat_toko"] ?: ""
-    val shopAddress2 = settingsMap["alamat_toko2"] ?: ""
-    val customHeader = settingsMap["receipt_header"] ?: ""
-    val customFooter1 = settingsMap["receipt_footer1"] ?: ""
-    val customFooter2 = settingsMap["receipt_footer2"] ?: ""
+    val shopName = settingsMap["nama_toko"]?.ifBlank { null } ?: "RM. Mekar Sari"
+    val shopAddress = settingsMap["alamat_toko"]?.ifBlank { null } ?: "Jl. Gatot Subroto No. 31, Cilacap"
+    val shopAddress2 = settingsMap["alamat_toko2"]?.ifBlank { null } ?: "HP  088 200 750 6424\nTelp. 0282 532487"
+    val customHeader = settingsMap["receipt_header"]?.ifBlank { null } ?: "Selamat Datang!"
+    val customFooter1 = settingsMap["receipt_footer1"]?.ifBlank { null } ?: "Terima Kasih!"
+    val customFooter2 = settingsMap["receipt_footer2"]?.ifBlank { null } ?: "RM. Mekar Sari Cilacap"
 
     LaunchedEffect(transactionId) {
         viewModel.selectTransaction(transactionId)
@@ -86,7 +87,8 @@ fun RiwayatDetailScreen(
                 showReceiptNumber = settingsMap["show_receipt_number"]?.toBoolean() ?: true,
                 showTotalQty = settingsMap["show_total_qty"]?.toBoolean() ?: false,
                 showSignatureSection = settingsMap["show_signature_section"]?.toBoolean() ?: false,
-                namaKasir = detail.transaction.namaKasir ?: settingsMap["nama_kasir"] ?: ""
+                namaKasir = detail.transaction.namaKasir ?: settingsMap["nama_kasir"] ?: "",
+                namaPelanggan = detail.transaction.namaPelanggan
             )
         }
     }
@@ -160,10 +162,36 @@ fun RiwayatDetailScreen(
                                     Text("Metode Pembayaran")
                                     Text(transaction.metodePembayaran.uppercase(), fontWeight = FontWeight.SemiBold)
                                 }
-                                if (!transaction.nomorMeja.isNullOrEmpty()) {
+                                if (!transaction.namaPelanggan.isNullOrEmpty()) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Nomor Meja")
-                                        Text(transaction.nomorMeja, fontWeight = FontWeight.SemiBold)
+                                        Text("Nama Tamu")
+                                        Text(transaction.namaPelanggan, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                if (!transaction.nomorMeja.isNullOrEmpty()) {
+                                    val isBks = transaction.nomorMeja.trim().equals("BKS", ignoreCase = true)
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(if (isBks) "Pesanan" else "Nomor Meja")
+                                        Text(if (isBks) "BKS (Bungkus)" else transaction.nomorMeja, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Status Pembayaran")
+                                    if (transaction.bayar < transaction.total) {
+                                        Surface(
+                                            shape = RoundedCornerShape(4.dp),
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                                        ) {
+                                            Text(
+                                                text = "Belum Lunas (DP)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Text("LUNAS", fontWeight = FontWeight.SemiBold, color = Color(0xFF1B5E20))
                                     }
                                 }
                             }
@@ -191,6 +219,9 @@ fun RiwayatDetailScreen(
                         }
 
                         // Summary calculations Card
+                        val isUnpaid = transaction.bayar < transaction.total
+                        val kekurangan = if (isUnpaid) transaction.total - transaction.bayar else 0L
+
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -203,13 +234,24 @@ fun RiwayatDetailScreen(
                                     Text("Total", fontWeight = FontWeight.Bold)
                                     Text(CurrencyUtil.formatRupiah(transaction.total), fontWeight = FontWeight.Bold)
                                 }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Bayar")
-                                    Text(CurrencyUtil.formatRupiah(transaction.bayar))
-                                }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Kembali", fontWeight = FontWeight.SemiBold)
-                                    Text(CurrencyUtil.formatRupiah(transaction.kembalian), fontWeight = FontWeight.SemiBold)
+                                if (isUnpaid) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("DP", fontWeight = FontWeight.SemiBold)
+                                        Text(CurrencyUtil.formatRupiah(transaction.bayar), fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Kekurangan", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                        Text(CurrencyUtil.formatRupiah(kekurangan), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                    }
+                                } else {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Bayar")
+                                        Text(CurrencyUtil.formatRupiah(transaction.bayar))
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Kembali", fontWeight = FontWeight.SemiBold)
+                                        Text(CurrencyUtil.formatRupiah(transaction.kembalian), fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
